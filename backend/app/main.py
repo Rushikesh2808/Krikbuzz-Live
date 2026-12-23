@@ -6,6 +6,7 @@ from .auth import router as auth_router
 from .matches import router as matches_router
 from .database import Base, engine
 from .simulator import ensure_demo_match, simulate_forever
+from .websocket import router as websocket_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -33,6 +34,7 @@ app.add_middleware(
     allow_headers=["*"]
 )
 
+app.include_router(websocket_router)
 app.include_router(auth_router)
 app.include_router(matches_router)
 

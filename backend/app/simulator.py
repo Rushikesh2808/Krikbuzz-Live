@@ -4,6 +4,7 @@ from sqlalchemy import select
 from .database import SessionLocal
 from .models import Match, Ball
 from .cricket import initial_state, generate_ball
+from .hub import hub
 
 logger = logging.getLogger(__name__)
 match_lock = asyncio.Lock()
@@ -46,6 +47,7 @@ def persist_delivery(match_id):
 async def produce_ball(match_id="demo"):
     async with match_lock:
         event = await asyncio.to_thread(persist_delivery, match_id)
+        hub.broadcast(match_id, event)
         return event
 
 async def simulate_forever():
