@@ -8,6 +8,7 @@ from .database import Base, engine
 from .simulator import ensure_demo_match, simulate_forever
 from .websocket import router as websocket_router
 from .predictions import router as predictions_router
+from .chat import router as chat_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -39,6 +40,7 @@ app.include_router(websocket_router)
 app.include_router(auth_router)
 app.include_router(matches_router)
 app.include_router(predictions_router)
+app.include_router(chat_router)
 
 @app.get("/api/health")
 async def health():

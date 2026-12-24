@@ -53,3 +53,17 @@ class Prediction(Base):
     status: Mapped[str] = mapped_column(String(10), default="pending")
     points: Mapped[int | None] = mapped_column(Integer, nullable=True)
     actual_runs: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    
+class ChatMessage(Base):
+    __tablename__ = "chat_messages"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    match_id: Mapped[str] = mapped_column(ForeignKey("matches.id"), index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    text: Mapped[str] = mapped_column(Text)
+    moderated_by: Mapped[str] = mapped_column(String(20))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc)
+    )
+    
