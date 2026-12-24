@@ -35,3 +35,21 @@ class Ball(Base):
     over: Mapped[int] = mapped_column(Integer)
     payload: Mapped[dict] = mapped_column(JSON)
     commentary: Mapped[str | None] = mapped_column(Text, nullable=True)
+    
+class Prediction(Base):
+    __tablename__ = "predictions"
+    __table_args__ = (
+        UniqueConstraint("user_id", "match_id", "cycle", "innings", "over", name="unique_user_prediction"),
+        CheckConstraint("bucket IN ('0-5', '6-10', '11+')", name="valid_prediction_bucket")
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    match_id: Mapped[str] = mapped_column(ForeignKey("matches.id"), index=True)
+    cycle: Mapped[int] = mapped_column(Integer)
+    innings: Mapped[int] = mapped_column(Integer)
+    over: Mapped[int] = mapped_column(Integer)
+    bucket: Mapped[str] = mapped_column(String(10))
+    status: Mapped[str] = mapped_column(String(10), default="pending")
+    points: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    actual_runs: Mapped[int | None] = mapped_column(Integer, nullable=True)

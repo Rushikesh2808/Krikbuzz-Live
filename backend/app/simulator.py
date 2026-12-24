@@ -5,6 +5,7 @@ from .database import SessionLocal
 from .models import Match, Ball
 from .cricket import initial_state, generate_ball
 from .hub import hub
+from .prediction_engine import settle_predictions, build_leaderboard, next_prediction_window
 
 logger = logging.getLogger(__name__)
 match_lock = asyncio.Lock()
@@ -34,6 +35,10 @@ def persist_delivery(match_id):
         match.seq = next_seq
         match.state = new_state
 
+        changed = settle_predictions(db, event)
+
+        event["predictionWindow"] = next_prediction_window(new_state, event)
+
         db.add(Ball(
             match_id=match_id,
             seq=next_seq,
@@ -42,12 +47,26 @@ def persist_delivery(match_id):
             over=event["over"],
             payload=event
         ))
-    return event
+
+        db.flush()
+
+        leaderboard = build_leaderboard(db, match_id) if changed else None
+
+    return event, leaderboard
 
 async def produce_ball(match_id="demo"):
     async with match_lock:
-        event = await asyncio.to_thread(persist_delivery, match_id)
+        event, leaderboard = await asyncio.to_thread(persist_delivery, match_id)
+
         hub.broadcast(match_id, event)
+
+        if leaderboard is not None:
+            hub.broadcast(match_id, {
+                "type": "leaderboard",
+                "matchId": match_id,
+                "leaderboard": leaderboard
+            })
+
         return event
 
 async def simulate_forever():

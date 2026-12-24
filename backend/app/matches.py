@@ -6,6 +6,7 @@ from .models import Match, Ball, User
 from .cricket import score_view
 from .simulator import produce_ball
 from .security import require_admin
+from .prediction_engine import get_match_window
 
 router = APIRouter(prefix="/api/matches", tags=["Matches"])
 
@@ -19,7 +20,8 @@ def get_matches(db: Session = Depends(get_db)):
                 "name": match.name,
                 "status": "live",
                 "seq": match.seq,
-                "score": score_view(match.state)
+                "score": score_view(match.state),
+                "predictionWindow": get_match_window(db, match)
             }
             for match in matches
         ]
