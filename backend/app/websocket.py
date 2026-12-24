@@ -6,6 +6,7 @@ from .database import SessionLocal
 from .models import Match, Ball
 from .hub import hub
 from .simulator import match_lock
+from .commentary import ball_to_event
 
 router = APIRouter()
 
@@ -26,7 +27,7 @@ def get_replay_batch(match_id, since, highwater):
             .order_by(Ball.seq.asc())
             .limit(500)
         ).all()
-        return [ball.payload for ball in balls]
+        return [ball_to_event(ball) for ball in balls]
 
 async def send_event(websocket, event):
     await asyncio.wait_for(websocket.send_json(event), timeout=5)

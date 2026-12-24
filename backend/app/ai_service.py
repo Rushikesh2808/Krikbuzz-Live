@@ -84,7 +84,7 @@ class AIService:
             return await self._gemini(client, system, payload)
         return await self._groq(client, system, payload)
 
-    async def generate_json(self, instruction, payload, schema, providers=("gemini", "groq")):
+    async def generate_json(self, instruction, payload, schema, providers=("gemini", "groq"), validator=None):        
         system = (
             instruction +
             "\nReturn only valid JSON matching this schema:\n" +
@@ -110,6 +110,8 @@ class AIService:
                             timeout=settings.ai_timeout_seconds
                         )
                         result = schema.model_validate_json(raw, strict=True)
+                        if validator is not None and not validator(result):
+                            raise ValueError("AI response failed factual validation")
                         self.disabled_until.pop(provider, None)
                         return result, provider
 

@@ -7,6 +7,7 @@ from .cricket import score_view
 from .simulator import produce_ball
 from .security import require_admin
 from .prediction_engine import get_match_window
+from .commentary import ball_to_event
 
 router = APIRouter(prefix="/api/matches", tags=["Matches"])
 
@@ -40,7 +41,7 @@ def get_balls(
         .where(Ball.match_id == match_id, Ball.seq > since)
         .order_by(Ball.seq.asc())
     ).all()
-    return {"balls": [ball.payload for ball in balls]}
+    return {"balls": [ball_to_event(ball) for ball in balls]}
 
 @router.post("/{match_id}/simulate")
 async def simulate(match_id: str, admin: User = Depends(require_admin)):

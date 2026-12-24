@@ -6,6 +6,7 @@ from .models import Match, Ball
 from .cricket import initial_state, generate_ball
 from .hub import hub
 from .prediction_engine import settle_predictions, build_leaderboard, next_prediction_window
+from .commentary import attach_fallback
 
 logger = logging.getLogger(__name__)
 match_lock = asyncio.Lock()
@@ -38,7 +39,8 @@ def persist_delivery(match_id):
         changed = settle_predictions(db, event)
 
         event["predictionWindow"] = next_prediction_window(new_state, event)
-
+        event = attach_fallback(event)
+        
         db.add(Ball(
             match_id=match_id,
             seq=next_seq,
