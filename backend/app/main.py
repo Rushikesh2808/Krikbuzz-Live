@@ -11,24 +11,29 @@ from .predictions import router as predictions_router
 from .chat import router as chat_router
 from .intelligence import router as intelligence_router
 from .commentary import commentary_worker
+from .summaries import summary_worker, backfill_recent_summaries
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
     ensure_demo_match()
+    backfill_recent_summaries()
 
     simulator_task = asyncio.create_task(simulate_forever())
     commentary_task = asyncio.create_task(commentary_worker())
+    summary_task = asyncio.create_task(summary_worker())
 
     try:
         yield
     finally:
         simulator_task.cancel()
         commentary_task.cancel()
+        summary_task.cancel()
 
         await asyncio.gather(
             simulator_task,
             commentary_task,
+            summary_task,
             return_exceptions=True
         )
 

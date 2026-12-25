@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 from sqlalchemy import String, Integer, DateTime, CheckConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 from .database import Base
-from sqlalchemy import ForeignKey, UniqueConstraint, JSON, Text
+from sqlalchemy import ForeignKey, UniqueConstraint, JSON, Text, Boolean
 
 class User(Base):
     __tablename__ = "users"
@@ -67,3 +67,19 @@ class ChatMessage(Base):
         default=lambda: datetime.now(timezone.utc)
     )
     
+class InningsSummary(Base):
+    __tablename__ = "innings_summaries"
+    __table_args__ = (
+        UniqueConstraint("match_id", "cycle", "innings", name="unique_innings_summary"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    match_id: Mapped[str] = mapped_column(ForeignKey("matches.id"), index=True)
+    cycle: Mapped[int] = mapped_column(Integer)
+    innings: Mapped[int] = mapped_column(Integer)
+    end_seq: Mapped[int] = mapped_column(Integer)
+    team: Mapped[str] = mapped_column(String(50))
+    candidates: Mapped[list] = mapped_column(JSON)
+    highlights: Mapped[list] = mapped_column(JSON)
+    source: Mapped[str] = mapped_column(String(20), default="fallback")
+    pending: Mapped[bool] = mapped_column(Boolean, default=True)

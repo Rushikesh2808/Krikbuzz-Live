@@ -7,6 +7,7 @@ from .cricket import initial_state, generate_ball
 from .hub import hub
 from .prediction_engine import settle_predictions, build_leaderboard, next_prediction_window
 from .commentary import attach_fallback
+from .summaries import create_pending_summary
 
 logger = logging.getLogger(__name__)
 match_lock = asyncio.Lock()
@@ -27,6 +28,7 @@ def persist_delivery(match_id):
         match = db.scalar(
             select(Match).where(Match.id == match_id).with_for_update()
         )
+
         if match is None:
             raise ValueError("Match not found")
 
@@ -40,7 +42,9 @@ def persist_delivery(match_id):
 
         event["predictionWindow"] = next_prediction_window(new_state, event)
         event = attach_fallback(event)
-        
+
+        summary = create_pending_summary(db, event)
+
         db.add(Ball(
             match_id=match_id,
             seq=next_seq,
@@ -54,11 +58,11 @@ def persist_delivery(match_id):
 
         leaderboard = build_leaderboard(db, match_id) if changed else None
 
-    return event, leaderboard
+    return event, leaderboard, summary
 
 async def produce_ball(match_id="demo"):
     async with match_lock:
-        event, leaderboard = await asyncio.to_thread(persist_delivery, match_id)
+        event, leaderboard, summary = await asyncio.to_thread(persist_delivery, match_id)
 
         hub.broadcast(match_id, event)
 
@@ -67,6 +71,13 @@ async def produce_ball(match_id="demo"):
                 "type": "leaderboard",
                 "matchId": match_id,
                 "leaderboard": leaderboard
+            })
+
+        if summary is not None :
+            hub.broadcast(match_id, {
+                "type" : "innings_summary",
+                "matchId" : match_id,
+                "summary" : summary
             })
 
         return event

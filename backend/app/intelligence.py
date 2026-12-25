@@ -3,6 +3,8 @@ from fastapi import APIRouter, HTTPException
 from .schemas import AskRequest
 from .statistics import get_match_snapshot
 from .match_qa import classify_question, ground_answer
+from fastapi import Query
+from .summaries import get_summaries
 
 router = APIRouter(prefix="/api/matches", tags=["Match Intelligence"])
 
@@ -36,3 +38,17 @@ async def ask_match(match_id: str, data: AskRequest):
         "asOfSeq": card["seq"],
         "cycle": card["cycle"]
     }
+
+@router.get("/{match_id}/summaries")
+def innings_summaries(
+    match_id: str,
+    cycle: int | None = Query(None, ge=1),
+    limit: int = Query(6, ge=1, le=20)
+):
+    summaries = get_summaries(match_id, cycle, limit)
+
+    if summaries is None:
+        raise HTTPException(status_code=404, detail="Match not found")
+
+    return {"summaries": summaries}
+
