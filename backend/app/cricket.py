@@ -57,6 +57,10 @@ def score_view(state):
         "runRate": round(state["runs"] * 6 / balls, 2) if balls else 0.0,
         "striker": PLAYERS[batting_team][state["striker"]],
         "nonStriker": PLAYERS[batting_team][state["nonStriker"]],
+        "currentBowler": (
+            BOWLERS[bowling_team][(balls // 6) % len(BOWLERS[bowling_team])]
+            if not state["inningsComplete"] else None
+        ),
         "target": state["target"],
         "firstInnings": state["firstInnings"],
         "inningsComplete": state["inningsComplete"],
@@ -87,7 +91,7 @@ def generate_ball(previous_state, seq, match_id="demo", outcome=None):
     if outcome is None:
         outcome = random.choices(
             ["0", "1", "2", "3", "4", "6", "W", "WD", "NB"],
-            weights=[29, 32, 12, 2, 12, 5, 5, 2, 1]
+            weights=[27, 30, 12, 2, 12, 5, 5, 5, 2]
         )[0]
 
     if is_free_hit and outcome == "W":

@@ -1,0 +1,1017 @@
+:root {
+    color-scheme: light;
+    --bg: #f5f7fa;
+    --surface: #ffffff;
+    --border: #dfe5ed;
+    --muted: #64748b;
+    --accent: #2563eb;
+    --ai: #2563eb;
+    --text: #1e293b;
+    --primary-soft: #eff6ff;
+    --success: #15803d;
+    --danger: #dc2626;
+    --warning: #d97706;
+    --card-shadow: 0 3px 12px rgba(30, 41, 59, .04);
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    color: var(--text);
+    background: var(--bg);
+}
+
+body {
+    background: var(--bg);
+    color: var(--text);
+}
+
+::selection {
+    background: #bfdbfe;
+    color: #1e3a8a;
+}
+
+button,
+input,
+textarea {
+    font-family: inherit;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+}
+
+.app-shell,
+.main-content {
+    background: var(--bg);
+    color: var(--text);
+}
+
+h1,
+h2,
+h3 {
+    letter-spacing: -.025em;
+}
+
+.page-heading h1 {
+    color: #172540;
+    font-size: clamp(23px, 3vw, 30px);
+    font-weight: 750;
+}
+
+.page-heading p {
+    color: var(--muted);
+    margin-top: 6px;
+}
+
+small,
+.subtle {
+    color: var(--muted);
+}
+
+.panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: var(--card-shadow);
+    color: var(--text);
+}
+
+.panel-heading {
+    border-color: var(--border);
+}
+
+.panel-heading h2 {
+    font-size: 16px;
+    font-weight: 700;
+    color: #1e293b;
+}
+
+.empty-state {
+    background: #f8fafc;
+    color: var(--muted);
+    border-color: var(--border);
+}
+
+.notice {
+    background: #fff7ed;
+    color: #9a3412;
+    border: 1px solid #fed7aa;
+}
+
+/* Navigation and branding */
+.sidebar {
+    background: #ffffff;
+    border-right: 1px solid var(--border);
+    color: var(--text);
+}
+
+.brand {
+    color: #172540;
+}
+
+.brand-icon {
+    background: #2563eb;
+    color: #ffffff;
+    box-shadow: 0 4px 10px #2563eb22;
+}
+
+.side-nav button,
+.mobile-nav button {
+    background: transparent;
+    color: #64748b;
+    font-weight: 500;
+}
+
+.side-nav button:hover,
+.mobile-nav button:hover {
+    background: #f1f5f9;
+    color: var(--accent);
+}
+
+.side-nav button.active,
+.side-nav button[aria-current="page"],
+.mobile-nav button.active,
+.mobile-nav button[aria-current="page"] {
+    background: #eaf2ff;
+    color: #1d4ed8;
+    font-weight: 700;
+}
+
+.sidebar-footer {
+    color: var(--muted);
+    border-color: var(--border);
+}
+
+.topbar {
+    background: #ffffff;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+    box-shadow: 0 2px 8px #0f172a05;
+}
+
+.breadcrumb {
+    color: #475569;
+}
+
+.connection {
+    color: var(--success);
+    background: #ecfdf3;
+    border-color: #bbf7d0;
+}
+
+.connection.reconnecting,
+.connection.connecting {
+    background: #fff7ed;
+    color: #b45309;
+    border-color: #fed7aa;
+}
+
+.status-dot {
+    background: #22c55e;
+    box-shadow: none;
+}
+
+.connection.reconnecting .status-dot,
+.connection.connecting .status-dot {
+    background: #f59e0b;
+}
+
+.mobile-nav {
+    background: #ffffff;
+    border-top: 1px solid var(--border);
+    box-shadow: 0 -3px 14px #0f172a08;
+}
+
+.primary-btn {
+    color: #ffffff;
+    background: #2563eb;
+    border: 1px solid transparent;
+    box-shadow: 0 2px 5px #2563eb16;
+}
+
+.primary-btn:hover:not(:disabled) {
+    background: #1d4ed8;
+}
+
+.secondary-btn,
+.icon-button {
+    background: #ffffff;
+    color: #475569;
+    border: 1px solid var(--border);
+}
+
+.secondary-btn:hover,
+.icon-button:hover {
+    background: #eff6ff;
+    border-color: #93c5fd;
+    color: #2563eb;
+}
+
+/* Live scoreboard */
+.scoreboard {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(130deg, #ffffff 5%, #eff6ff 65%, #e0edff 100%);
+    color: #1e293b;
+    border: 1px solid #cbdcf6;
+    border-radius: 18px;
+    box-shadow: 0 5px 18px #2563eb0a;
+}
+
+.scoreboard h2,
+.scoreboard h3 {
+    color: #1e293b;
+}
+
+.scoreboard small,
+.scoreboard .subtle {
+    color: #64748b;
+}
+
+.score-top {
+    color: #475569;
+    border-color: #dbe5f3;
+}
+
+.live-label {
+    background: #fee2e2;
+    color: #b91c1c;
+    border-color: #fecaca;
+    font-weight: 800;
+}
+
+.score-main {
+    border-color: #dbe5f3;
+}
+
+.team-heading {
+    font-weight: 700;
+    color: #24354f;
+}
+
+.team-mark {
+    border: 1px solid #dbe5f3;
+    box-shadow: 0 2px 8px #0f172a08;
+}
+
+.team-mark.india {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+
+.team-mark.australia {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.score-number {
+    color: #1e3a8a;
+    font-size: clamp(44px, 6vw, 68px);
+    font-weight: 800;
+    letter-spacing: -.045em;
+    font-variant-numeric: tabular-nums;
+    text-shadow: none;
+}
+
+.opponent-score {
+    color: #334155;
+    font-weight: 700;
+}
+
+.overs,
+.versus,
+.yet-to-bat {
+    color: #64748b;
+}
+
+.progress-track {
+    background: #dbeafe;
+}
+
+.progress-track>div,
+.progress-track>span {
+    background: #2563eb;
+}
+
+.match-context {
+    background: #ffffffaa;
+    color: #1e40af;
+    border: 1px solid #cddff7;
+}
+
+.score-metrics {
+    background: #ffffffa0;
+    border-color: #dbe5f3;
+    color: #334155;
+}
+
+.score-metrics strong {
+    color: #1e3a8a;
+}
+
+.recent-balls {
+    border-color: #dbe5f3;
+    color: #475569;
+}
+
+.ball-chip {
+    background: #e8eef7;
+    border: 1px solid #d4deeb;
+    color: #334155;
+    font-weight: 700;
+}
+
+.ball-chip.boundary {
+    color: #1d4ed8;
+    background: #dbeafe;
+    border-color: #bfdbfe;
+}
+
+.ball-chip.wicket {
+    color: #b91c1c;
+    background: #fee2e2;
+    border-color: #fecaca;
+}
+
+.ball-chip.extra {
+    color: #92400e;
+    background: #fef3c7;
+    border-color: #fde68a;
+}
+
+.players-strip {
+    background: #ffffffb0;
+    border-color: #dbe5f3;
+    color: #334155;
+}
+
+.players-strip strong {
+    color: #1e293b;
+}
+
+/* Scorecard */
+.table-heading {
+    color: #334155;
+    background: #f1f5f9;
+    border-radius: 8px;
+}
+
+.table-scroll {
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    background: #ffffff;
+    color: #334155;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+}
+
+thead th {
+    background: #eff6ff;
+    color: #475569;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+td,
+th {
+    border-color: #e2e8f0;
+}
+
+tbody tr:nth-child(even) {
+    background: #f8fafc;
+}
+
+tbody tr:hover {
+    background: #eff6ff;
+}
+
+.player-status {
+    color: #64748b;
+}
+
+.stat-highlight {
+    color: #1d4ed8;
+    font-weight: 700;
+}
+
+.innings-total {
+    background: #eff6ff;
+    color: #1e40af;
+    border-color: #dbeafe;
+    font-weight: 700;
+}
+
+/* Commentary */
+.delivery {
+    padding-top: 15px;
+    padding-bottom: 15px;
+    border-color: #e2e8f0;
+}
+
+.delivery-marker {
+    color: #475569;
+    background: #f1f5f9;
+    border-color: #e2e8f0;
+}
+
+.delivery-heading {
+    color: #1e293b;
+}
+
+.delivery-content,
+.delivery-content p {
+    color: #475569;
+    line-height: 1.65;
+}
+
+.delivery-content strong {
+    color: #1e293b;
+}
+
+.ai-icon {
+    color: #2563eb;
+}
+
+.gold-icon {
+    color: #d97706;
+}
+
+/* Prediction cards */
+.prediction-status {
+    background: #f1f5f9;
+    color: #64748b;
+}
+
+.prediction-status.open {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.prediction-context {
+    color: #64748b;
+}
+
+.prediction-question {
+    color: #1e293b;
+}
+
+.bucket-option {
+    background: #f8fafc;
+    border: 1px solid #dfe5ed;
+    color: #334155;
+}
+
+.bucket-option:hover:not(:disabled),
+.bucket-option.selected {
+    border-color: #2563eb;
+    background: #eaf2ff;
+    color: #1d4ed8;
+}
+
+.bucket-option.selected {
+    box-shadow: 0 0 0 1px #2563eb;
+}
+
+.bucket-option small {
+    color: #64748b;
+}
+
+.prediction-confirmed {
+    background: #dcfce7;
+    color: #166534;
+    border: 1px solid #bbf7d0;
+}
+
+.points-guide b {
+    color: #2563eb;
+}
+
+.points-guide {
+    border-color: #e2e8f0;
+}
+
+.prediction-stats>div {
+    background: #eff6ff;
+    border-color: #dbeafe;
+}
+
+.prediction-stats strong {
+    color: #1d4ed8;
+}
+
+.prediction-result {
+    background: #f1f5f9;
+    color: #475569;
+}
+
+.prediction-result.scored {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.prediction-result.pending {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+/* Leaderboard */
+.leader-row {
+    border-color: #e2e8f0;
+    padding: 13px 8px;
+}
+
+.leader-row:hover {
+    background: #f8fafc;
+}
+
+.rank {
+    background: #f1f5f9;
+    color: #475569;
+}
+
+.avatar {
+    background: #dbeafe;
+    color: #1e40af;
+}
+
+.leader-name {
+    color: #1e293b;
+}
+
+.leader-points {
+    color: #1d4ed8;
+    font-weight: 800;
+}
+
+.leader-row.rank-1 .rank {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.leader-row.rank-2 .rank {
+    background: #e2e8f0;
+    color: #475569;
+}
+
+.leader-row.rank-3 .rank {
+    background: #ffedd5;
+    color: #9a3412;
+}
+
+/* Quick actions */
+.quick-action,
+.quick-action.ai-action {
+    background: #ffffff;
+    border: 1px solid #dfe5ed;
+    color: #2563eb;
+    box-shadow: var(--card-shadow);
+}
+
+.quick-action:hover,
+.quick-action.ai-action:hover {
+    background: #eff6ff;
+    border-color: #93c5fd;
+}
+
+.quick-action strong {
+    color: #1e293b;
+}
+
+.quick-action small {
+    color: #64748b;
+}
+
+/* Fan chat */
+.chat-live {
+    color: #15803d;
+}
+
+.chat-live.reconnecting,
+.chat-live.connecting {
+    color: #b45309;
+}
+
+.chat-live.reconnecting .status-dot,
+.chat-live.connecting .status-dot {
+    background: #f59e0b;
+}
+
+.chat-info {
+    background: #f1f5f9;
+    color: #475569;
+}
+
+.chat-messages {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 16px;
+}
+
+.chat-empty {
+    color: #64748b;
+}
+
+.chat-empty h3 {
+    color: #334155;
+}
+
+.chat-avatar {
+    background: #e2e8f0;
+    color: #475569;
+}
+
+.chat-message-meta strong {
+    color: #334155;
+}
+
+.chat-bubble {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    color: #334155;
+    box-shadow: 0 2px 5px #0f172a04;
+}
+
+.chat-message.own .chat-bubble {
+    background: #dbeafe;
+    color: #1e3a8a;
+    border-color: #bfdbfe;
+}
+
+.chat-message.own .chat-avatar {
+    background: #2563eb;
+    color: #ffffff;
+}
+
+.chat-form input,
+.ask-form input {
+    background: #ffffff;
+    color: #1e293b;
+    border-color: #cbd5e1;
+}
+
+.chat-form input::placeholder,
+.ask-form input::placeholder {
+    color: #94a3b8;
+}
+
+.message-sending {
+    color: #64748b;
+}
+
+/* Ask the Match */
+.ask-hero {
+    background: linear-gradient(120deg, #eff6ff, #f8fafc);
+    border: 1px solid #dbeafe;
+    color: #1e293b;
+}
+
+.ask-emblem {
+    background: #dbeafe;
+    color: #2563eb;
+    border-color: #bfdbfe;
+    box-shadow: none;
+}
+
+.ask-hero h2 {
+    color: #1e3a8a;
+}
+
+.ask-hero p {
+    color: #64748b;
+}
+
+.question-option {
+    background: #f8fafc;
+    color: #334155;
+    border: 1px solid #e2e8f0;
+}
+
+.question-option svg {
+    color: #2563eb;
+}
+
+.question-option:hover:not(:disabled) {
+    background: #eff6ff;
+    border-color: #93c5fd;
+}
+
+.asked-question {
+    background: #dbeafe;
+    color: #1e3a8a;
+}
+
+.ai-answer {
+    background: #f8fafc;
+    border: 1px solid #dfe5ed;
+}
+
+.answer-heading {
+    color: #2563eb;
+}
+
+.ai-answer p {
+    color: #334155;
+}
+
+.ai-loading {
+    color: #2563eb;
+}
+
+.spinner {
+    border-color: #dbeafe;
+    border-top-color: #2563eb;
+}
+
+.answer-metadata span {
+    background: #eff6ff;
+    color: #475569;
+}
+
+/* Innings highlights */
+.summary-item {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-left: 3px solid #2563eb;
+    border-radius: 10px;
+    color: #334155;
+}
+
+.summary-item h3,
+.summary-item strong {
+    color: #1e293b;
+}
+
+.summary-item li {
+    color: #475569;
+    line-height: 1.7;
+}
+
+/* Authentication */
+.auth-dialog {
+    background: #ffffff;
+    color: #1e293b;
+    border: 1px solid #dfe5ed;
+    box-shadow: 0 24px 80px #0f172a30;
+}
+
+.auth-dialog::backdrop {
+    background: #0f172a55;
+    backdrop-filter: blur(4px);
+}
+
+.auth-emblem,
+.account-avatar {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+
+.auth-tabs {
+    background: #f1f5f9;
+}
+
+.auth-tabs button {
+    color: #64748b;
+}
+
+.auth-tabs .selected {
+    background: #ffffff;
+    color: #2563eb;
+    box-shadow: 0 2px 7px #0f172a0c;
+}
+
+.input-wrap {
+    background: #f8fafc;
+    color: #64748b;
+    border-color: #dfe5ed;
+}
+
+.input-wrap input {
+    background: transparent;
+    color: #1e293b;
+}
+
+.form-error {
+    color: #b91c1c;
+    background: #fef2f2;
+    border-color: #fecaca;
+}
+
+.success-text {
+    color: #15803d;
+}
+
+.loading {
+    background: #e2e8f0;
+    color: #64748b;
+}
+
+/* Responsive refinements */
+@media (max-width: 850px) {
+    .mobile-nav button.active,
+    .mobile-nav button[aria-current="page"] {
+        background: #eff6ff;
+        border-radius: 8px;
+    }
+}
+
+@media (max-width: 650px) {
+    .panel {
+        border-radius: 12px;
+    }
+
+    .scoreboard {
+        border-radius: 14px;
+    }
+
+    .score-number {
+        font-size: clamp(36px, 10vw, 54px);
+    }
+
+    .chat-messages {
+        padding: 10px;
+    }
+
+    .quick-action {
+        min-height: 70px;
+    }
+}
+
+/* Consistent spacing */
+.main-content {
+    padding-inline: clamp(14px, 2.5vw, 30px);
+}
+
+.panel {
+    padding: clamp(14px, 2vw, 22px);
+    min-width: 0;
+}
+
+.panel-heading {
+    padding-bottom: 14px;
+    margin-bottom: 14px;
+}
+
+.scoreboard {
+    padding: clamp(16px, 2.5vw, 26px);
+}
+
+.table-heading,
+.innings-total,
+.match-context,
+.summary-item {
+    padding: 12px 14px;
+}
+
+.table-scroll {
+    margin-top: 12px;
+}
+
+table th,
+table td {
+    padding: 12px 14px;
+}
+
+table th:first-child,
+table td:first-child {
+    padding-left: 16px;
+}
+
+table th:last-child,
+table td:last-child {
+    padding-right: 16px;
+}
+
+.leader-row {
+    padding-inline: 12px;
+}
+
+.delivery {
+    padding-inline: 6px;
+}
+
+.score-metrics {
+    padding: 12px;
+}
+
+.stack {
+    min-width: 0;
+}
+
+@media (max-width: 650px) {
+    .main-content {
+        padding-inline: 12px;
+    }
+
+    .panel {
+        padding: 14px;
+    }
+
+    .scoreboard {
+        padding: 16px;
+    }
+
+    table th,
+    table td {
+        padding: 10px 12px;
+    }
+}
+
+/* Match metrics */
+.match-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin: 18px 0;
+}
+
+.match-metrics.two-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.match-metrics>div {
+    padding: 14px 8px;
+    border: 1px solid #dbe5f3;
+    border-radius: 10px;
+    background: #ffffffb5;
+    text-align: center;
+}
+
+.match-metrics small {
+    font-size: 11px;
+    margin-bottom: 7px;
+}
+
+.match-metrics strong {
+    display: block;
+    color: #1e3a8a;
+    font-size: 23px;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Current over */
+.current-over {
+    padding: 16px;
+    margin: 14px 0;
+    border: 1px solid #dbe5f3;
+    border-radius: 12px;
+    background: #ffffff;
+}
+
+.over-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.over-heading h3 {
+    color: #1e293b;
+    font-size: 15px;
+    margin-bottom: 5px;
+}
+
+.over-heading small {
+    font-size: 12px;
+}
+
+.over-total {
+    text-align: right;
+}
+
+.over-total strong {
+    color: #2563eb;
+    font-size: 21px;
+}
+
+.over-deliveries {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.over-deliveries .ball-chip {
+    width: 35px;
+    height: 35px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.ball-chip.upcoming {
+    background: #f8fafc;
+    border: 1px dashed #cbd5e1;
+    color: #94a3b8;
+}
+
+.over-complete {
+    margin-top: 10px;
+    color: #64748b;
+}

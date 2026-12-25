@@ -104,11 +104,25 @@ def get_match_snapshot(match_id):
         events = [ball_to_event(ball) for ball in balls]
         card = build_scorecard(events, score)
 
+        innings_events = [
+            event for event in events
+            if event["innings"] == score["innings"]
+        ]
+        current_over = (
+            innings_events[-1]["over"]
+            if score["inningsComplete"] and innings_events
+            else min(20, score["legalBalls"] // 6 + 1)
+        )
+
         card.update({
             "matchId": match_id,
             "cycle": cycle,
             "seq": seq,
-            "recentBalls": events[-30:]
+            "recentBalls": events[-30:],
+            "currentOverBalls": [
+                event for event in innings_events
+                if event["over"] == current_over
+            ]
         })
 
         return card, events

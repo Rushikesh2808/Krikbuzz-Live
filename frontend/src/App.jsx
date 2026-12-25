@@ -1,95 +1,168 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { UserRound, LogOut, MessageCircle, Sparkles } from "lucide-react";
+import useLiveMatch from "./useLiveMatch";
+import useAuth from "./useAuth";
+import Layout from "./components/Layout";
+import AuthModal from "./components/AuthModal";
+import Predictions from "./components/Predictions";
+import {
+  Scoreboard, Commentary, DetailedScorecard, Leaderboard, Highlights
+} from "./components/MatchView";
+import "./App.css";
+import "./theme.css";
+import FanChat from "./components/FanChat";
+import AskMatch from "./components/AskMatch";
 
 function App() {
-  const [score, setScore] = useState(null);
-  const [balls, setBalls] = useState([]);
-  const [status, setStatus] = useState("Connecting...");
+  const [page, setPage] = useState("live");
+  const [authOpen, setAuthOpen] = useState(false);
+  const live = useLiveMatch(page === "scorecard");
+  const auth = useAuth();
 
-  useEffect(() => {
-    let active = true;
-    let socket;
-    let timer;
-    let lastSeq = null;
+  function changePage(nextPage) {
+    setPage(nextPage);
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }
 
-    const reconnect = () => {
-      if (!active) return;
-      setStatus("Reconnecting...");
-      timer = setTimeout(connect, 1000);
-    };
+  const titles = {
+    live: "Live match centre",
+    scorecard: "Match scorecard",
+    predictions: "Predict & compete",
+    chat: "Fan community",
+    ask: "Ask the Match",
+    highlights: "Innings highlights"
+  };
 
-    async function connect() {
-      try {
-        if (lastSeq === null) {
-          const response = await fetch("http://127.0.0.1:8000/api/matches");
-          if (!response.ok) throw new Error("Match unavailable");
-          const data = await response.json();
-          const match = data.matches.find(m => m.id === "demo");
-          if (!match) throw new Error("Demo match unavailable");
-          if (!active) return;
-          lastSeq = match.seq;
-          setScore(match.score);
-        }
+  const account = auth.loading ? (
+    <span className="subtle">Loading...</span>
+  ) : auth.user ? (
+    <div className="account-profile">
+      <div className="account-avatar">
+        {auth.user.name.charAt(0).toUpperCase()}
+      </div>
+      <div className="account-details">
+        <strong>{auth.user.name}</strong>
+      </div>
+      <button className="icon-button" onClick={auth.logout} aria-label="Log out" title="Log out">
+        <LogOut size={18} />
+      </button>
+    </div>
+  ) : (
+    <button className="primary-btn login-btn" onClick={() => setAuthOpen(true)}>
+      <UserRound size={17} /> Log in
+    </button>
+  );
 
-        if (!active) return;
-
-        socket = new WebSocket(
-          `ws://127.0.0.1:8000/ws?matchId=demo&since=${lastSeq}`
-        );
-
-        socket.onopen = () => setStatus("Live");
-
-        socket.onmessage = ({ data }) => {
-          if (!active) return;
-          const event = JSON.parse(data);
-          if (event.type !== "ball" || event.seq <= lastSeq) return;
-          if (event.seq !== lastSeq + 1) {
-            socket.close();
-            return;
-          }
-
-          lastSeq = event.seq;
-          setScore(event.score);
-          setBalls(previous => [event, ...previous].slice(0, 10));
-        };
-
-        socket.onclose = reconnect;
-        socket.onerror = () => socket.close();
-      } catch {
-        reconnect();
-      }
-    }
-
-    connect();
-
-    return () => {
-      active = false;
-      clearTimeout(timer);
-      socket?.close();
-    };
-  }, []);
+  const predictionProps = {
+    match: live.match,
+    token: auth.token,
+    leaderboard: live.leaderboard,
+    status: live.status,
+    onLogin: () => setAuthOpen(true)
+  };
 
   return (
-    <main style={{ padding: "30px" }}>
-      <h1>Krikbuzz Live</h1>
-      <p>Connection: {status}</p>
+    <Layout page={page} onPage={changePage} status={live.status} account={account}>
+      <div className="page-heading">
+        <div>
+          <h1>{titles[page]}</h1>
+          <p>India vs Australia · T20 simulation</p>
+        </div>
+      </div>
 
-      {score ? (
-        <>
-          <h2>{score.battingTeam} vs {score.bowlingTeam}</h2>
-          <h1>{score.runs}/{score.wickets}</h1>
-          <p>Overs: {score.overs} | Run rate: {score.runRate}</p>
-          <p>Striker: {score.striker}</p>
-          <h2>Recent Deliveries</h2>
-          {balls.map(ball => (
-            <p key={ball.seq}>
-              #{ball.seq} | {ball.bowler} to {ball.batter} | {ball.outcome}
-            </p>
-          ))}
-        </>
-      ) : (
-        <p>Loading match...</p>
+      {live.error && <div className="notice" role="alert">{live.error}</div>}
+
+      {live.status === "reconnecting" && live.match && (
+        <div className="notice" role="status">
+          Reconnecting to the live match...
+        </div>
       )}
-    </main>
+
+      {page === "live" && (
+        <div className="dashboard-grid live-dashboard">
+          <div className="stack">
+            <div className="live-score">
+              <Scoreboard match={live.match} balls={live.balls} card={live.card} status={live.status} />
+
+              <div className="quick-actions">
+                <button className="quick-action" onClick={() => changePage("chat")}>
+                  <MessageCircle size={22} />
+                  <div>
+                    <strong>Fan chat</strong>
+                    <small>Join the conversation</small>
+                  </div>
+                </button>
+
+                <button className="quick-action ai-action" onClick={() => changePage("ask")}>
+                  <Sparkles size={22} />
+                  <div>
+                    <strong>Ask the Match</strong>
+                    <small>Explore match statistics</small>
+                  </div>
+                </button>
+              </div>
+            </div>
+            <div className="live-commentary">
+              <Commentary balls={live.balls} cycle={live.match?.score.cycle} />
+            </div>
+          </div>
+
+          <div className="stack">
+            <div className="live-predict"><Predictions {...predictionProps} /></div>
+            <div className="live-leaderboard">
+              <Leaderboard entries={live.leaderboard} compact />
+            </div>
+            <div className="live-highlights">
+              <Highlights summaries={live.summaries} compact />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {page === "scorecard" && (
+        <div className="stack">
+          <Scoreboard match={live.match} balls={live.balls} card={live.card} status={live.status} />
+          <DetailedScorecard card={live.card} />
+        </div>
+      )}
+
+      {page === "predictions" && (
+        <div className="dashboard-grid">
+          <Predictions {...predictionProps} showHistory />
+          <div className="stack">
+            <Leaderboard entries={live.leaderboard} />
+          </div>
+        </div>
+      )}
+
+      {page === "chat" && (
+        <div className="interaction-page">
+          <FanChat
+            messages={live.messages}
+            user={auth.user}
+            token={auth.token}
+            status={live.status}
+            onLogin={() => setAuthOpen(true)}
+            addMessage={live.addMessage} />
+        </div>
+      )}
+
+      {page === "ask" && (
+        <div className="interaction-page">
+          <AskMatch currentSeq={live.match?.seq} />
+        </div>
+      )}
+
+      {page === "highlights" && (
+        <div className="interaction-page">
+          <Highlights summaries={live.summaries} />
+        </div>
+      )}
+
+      {authOpen && (
+        <AuthModal onClose={() => setAuthOpen(false)} onSuccess={auth.authenticate} />
+      )}
+    </Layout>
   );
 }
 
