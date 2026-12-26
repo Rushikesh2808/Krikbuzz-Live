@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 from sqlalchemy import String, Integer, DateTime, CheckConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 from .database import Base
-from sqlalchemy import ForeignKey, UniqueConstraint, JSON, Text, Boolean
+from sqlalchemy import ForeignKey, UniqueConstraint, JSON, Text, Boolean, Index
 
 class User(Base):
     __tablename__ = "users"
@@ -25,8 +25,11 @@ class Match(Base):
 
 class Ball(Base):
     __tablename__ = "balls"
-    __table_args__ = (UniqueConstraint("match_id", "seq", name="unique_match_sequence"),)
-
+    __table_args__ = (
+        UniqueConstraint("match_id", "seq", name="unique_match_sequence"),
+        Index("ix_balls_match_cycle_seq", "match_id", "cycle", "seq"),
+        Index("ix_balls_match_cycle_innings_over", "match_id", "cycle", "innings", "over")
+    )
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     match_id: Mapped[str] = mapped_column(ForeignKey("matches.id"), index=True)
     seq: Mapped[int] = mapped_column(Integer)
@@ -40,7 +43,8 @@ class Prediction(Base):
     __tablename__ = "predictions"
     __table_args__ = (
         UniqueConstraint("user_id", "match_id", "cycle", "innings", "over", name="unique_user_prediction"),
-        CheckConstraint("bucket IN ('0-5', '6-10', '11+')", name="valid_prediction_bucket")
+        CheckConstraint("bucket IN ('0-5', '6-10', '11+')", name="valid_prediction_bucket"),
+        Index("ix_predictions_settlement", "match_id", "cycle", "innings", "status", "over")
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)

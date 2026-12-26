@@ -136,7 +136,7 @@ function App() {
       )}
 
       {page === "chat" && (
-        <div className="interaction-page">
+        <div className="interaction-page chat-page">
           <FanChat
             messages={live.messages}
             user={auth.user}
@@ -148,7 +148,7 @@ function App() {
       )}
 
       {page === "ask" && (
-        <div className="interaction-page">
+        <div className="interaction-page ask-page">
           <AskMatch currentSeq={live.match?.seq} />
         </div>
       )}

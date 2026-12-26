@@ -161,6 +161,7 @@ async def process_summary():
         instruction,
         {"candidates": dict(enumerate(candidates))},
         SummarySelection,
+        providers=("gemini", "groq", "cloudflare"),
         validator=lambda result: validate_selection(result, candidates)
     )
 

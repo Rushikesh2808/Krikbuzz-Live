@@ -82,7 +82,10 @@ def build_scorecard(events, score):
 
 def get_match_snapshot(match_id):
     with SessionLocal() as db:
-        match = db.get(Match, match_id)
+        match = db.execute(
+            select(Match.seq, Match.state)
+            .where(Match.id == match_id)
+        ).one_or_none()
 
         if match is None:
             return None
@@ -91,8 +94,8 @@ def get_match_snapshot(match_id):
         cycle = match.state["cycle"]
         score = score_view(match.state)
 
-        balls = db.scalars(
-            select(Ball)
+        balls = db.execute(
+            select(Ball.payload, Ball.commentary)
             .where(
                 Ball.match_id == match_id,
                 Ball.cycle == cycle,
@@ -101,28 +104,14 @@ def get_match_snapshot(match_id):
             .order_by(Ball.seq.asc())
         ).all()
 
-        events = [ball_to_event(ball) for ball in balls]
-        card = build_scorecard(events, score)
+    events = [ball_to_event(ball) for ball in balls]
+    card = build_scorecard(events, score)
 
-        innings_events = [
-            event for event in events
-            if event["innings"] == score["innings"]
-        ]
-        current_over = (
-            innings_events[-1]["over"]
-            if score["inningsComplete"] and innings_events
-            else min(20, score["legalBalls"] // 6 + 1)
-        )
+    card.update({
+        "matchId": match_id,
+        "cycle": cycle,
+        "seq": seq,
+        "recentBalls": events[-30:]
+    })
 
-        card.update({
-            "matchId": match_id,
-            "cycle": cycle,
-            "seq": seq,
-            "recentBalls": events[-30:],
-            "currentOverBalls": [
-                event for event in innings_events
-                if event["over"] == current_over
-            ]
-        })
-
-        return card, events
+    return card, events

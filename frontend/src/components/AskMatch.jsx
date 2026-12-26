@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Sparkles, Send, Database, ShieldCheck, ArrowUpRight } from "lucide-react";
 import { matchApi } from "../api";
 import { Panel } from "./MatchView";
@@ -16,6 +16,14 @@ export default function AskMatch({ currentSeq }) {
     const [askedQuestion, setAskedQuestion] = useState("");
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
+    const conversationRef = useRef(null);
+
+    useEffect(() => {
+        const element = conversationRef.current;
+        if (element) {
+            element.scrollTop = element.scrollHeight;
+        }
+    }, [askedQuestion, busy, result]);
 
     async function ask(value) {
         const query = value.trim();
@@ -25,12 +33,13 @@ export default function AskMatch({ currentSeq }) {
         setError("");
         setResult(null);
         setAskedQuestion(query);
+        setQuestion("");
 
         try {
             const data = await matchApi.ask(query);
             setResult(data);
-            setQuestion("");
         } catch (error) {
+            setQuestion(query);
             setError(error.message || "Unable to answer right now. Please try again.");
         } finally {
             setBusy(false);
@@ -38,7 +47,7 @@ export default function AskMatch({ currentSeq }) {
     }
 
     return (
-        <div className="stack">
+        <div className="stack ask-layout">
             <section className="ask-hero">
                 <div className="ask-emblem"><Sparkles size={32} /></div>
                 <h2>What do you want to know about the match?</h2>
@@ -57,36 +66,37 @@ export default function AskMatch({ currentSeq }) {
             </Panel>
 
             <Panel title={<><Sparkles size={19} /> Match assistant</>}>
-                {!askedQuestion && (
-                    <div className="empty-state">Choose a suggested question or ask your own.</div>
-                )}
-
-                {askedQuestion && <div className="asked-question">{askedQuestion}</div>}
-
-                <div aria-live="polite">
-                    {busy && (
-                        <div className="ai-loading" role="status">
-                            <span className="spinner" />
-                            Analysing recorded match statistics...
-                        </div>
+                <div className="ask-conversation" ref={conversationRef}>
+                    {!askedQuestion && (
+                        <div className="empty-state">Choose a suggested question or ask your own.</div>
                     )}
 
-                    {result && (
-                        <div className="ai-answer">
-                            <div className="answer-heading">
-                                <Sparkles size={18} />
-                                <strong>Match insight</strong>
+                    {askedQuestion && <div className="asked-question">{askedQuestion}</div>}
+
+                    <div aria-live="polite">
+                        {busy && (
+                            <div className="ai-loading" role="status">
+                                <span className="spinner" />
+                                Analysing recorded match statistics...
                             </div>
+                        )}
 
-                            <p>{result.answer}</p>
+                        {result && (
+                            <div className="ai-answer">
+                                <div className="answer-heading">
+                                    <Sparkles size={18} />
+                                    <strong>Match insight</strong>
+                                </div>
 
-                            {currentSeq > result.asOfSeq && (
-                                <small>The match has progressed since this answer was generated.</small>
-                            )}
-                        </div>
-                    )}
+                                <p>{result.answer}</p>
+
+                                {currentSeq > result.asOfSeq && (
+                                    <small>The match has progressed since this answer was generated.</small>
+                                )}
+                            </div>
+                        )}
+                    </div>
                 </div>
-
                 {error && <div className="form-error" role="alert">{error}</div>}
 
                 <form className="ask-form" onSubmit={event => {

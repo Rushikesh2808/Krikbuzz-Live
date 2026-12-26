@@ -8,8 +8,9 @@ from .hub import hub
 from .prediction_engine import settle_predictions, build_leaderboard, next_prediction_window
 from .commentary import attach_fallback
 from .summaries import create_pending_summary
+from time import perf_counter
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("uvicorn.error")
 match_lock = asyncio.Lock()
 
 def ensure_demo_match():
@@ -24,6 +25,7 @@ def ensure_demo_match():
             ))
 
 def persist_delivery(match_id):
+    started = perf_counter()
     with SessionLocal.begin() as db:
         match = db.scalar(
             select(Match).where(Match.id == match_id).with_for_update()
@@ -54,9 +56,16 @@ def persist_delivery(match_id):
             payload=event
         ))
 
-        db.flush()
+        if changed:
+            db.flush()
+            leaderboard = build_leaderboard(db, match_id)
+        else:
+            leaderboard = None
 
-        leaderboard = build_leaderboard(db, match_id) if changed else None
+    elapsed = (perf_counter() - started) * 1000
+
+    if elapsed > 1500:
+        logger.warning("Slow delivery %s: %.0f ms", next_seq, elapsed)
 
     return event, leaderboard, summary
 

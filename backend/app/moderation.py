@@ -35,7 +35,8 @@ async def moderate_chat(text):
         decision, provider = await ai_service.generate_json(
             instruction,
             {"message": text},
-            ModerationDecision
+            ModerationDecision,
+            providers=("cloudflare", "groq", "gemini", "openrouter")
         )
         return decision.allowed, provider
 

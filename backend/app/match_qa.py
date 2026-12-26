@@ -3,13 +3,14 @@ from typing import Literal
 from pydantic import BaseModel, Field
 from .cricket import PLAYERS
 from .ai_service import ai_service, AIUnavailable, AISafetyBlocked
+from difflib import SequenceMatcher
 
 REFUSAL = "I cannot answer that accurately using the available demo match data."
 ALL_PLAYERS = [name for team in PLAYERS.values() for name in team]
 
 class AskIntent(BaseModel):
     metric: Literal[
-        "top_scorer", "top_bowler", "most_sixes", "most_fours",
+        "top_scorer", "wicket_takers", "top_bowler", "most_sixes", "most_fours",
         "best_strike_rate", "best_economy", "most_runs_conceded",
         "half_centuries", "centuries", "score", "run_rate",
         "required_run_rate", "target", "projected_target",
@@ -40,23 +41,87 @@ class AskIntent(BaseModel):
 def resolve_player(query):
     if not query or not query.strip():
         return None
+
     query = query.casefold().strip()
-    exact = [name for name in ALL_PLAYERS if name.casefold() == query]
+    exact = [
+        name for name in ALL_PLAYERS
+        if query == name.casefold()
+        or query in name.casefold().split()
+    ]
+
     if exact:
-        return exact[0]
-    matches = [name for name in ALL_PLAYERS if query in name.casefold()]
-    return matches[0] if len(matches) == 1 else None
+        return exact[0] if len(exact) == 1 else None
+
+    if len(query) < 4:
+        return None
+
+    ranked = sorted(
+        [
+            (
+                max(
+                    SequenceMatcher(None, query, alias).ratio()
+                    for alias in [name.casefold()] + name.casefold().split()
+                ),
+                name
+            )
+            for name in ALL_PLAYERS
+        ],
+        reverse=True
+    )
+
+    if ranked[0][0] >= 0.82 and ranked[0][0] - ranked[1][0] >= 0.10:
+        return ranked[0][1]
+
+    return None
 
 def find_players(question):
     q = question.casefold()
     names = []
     for name in ALL_PLAYERS:
-        aliases = [name.casefold(), name.split()[-1].casefold()]
-        if any(re.search(r"\b" + re.escape(alias) + r"\b", q) for alias in aliases):
-            names.append(name)
+        aliases = [name.casefold()] + name.casefold().split()
+        for alias in aliases:
+            if resolve_player(alias) == name and re.search(
+                r"\b" + re.escape(alias) + r"\b", q
+            ):
+                names.append(name)
+                break
+
     return list(dict.fromkeys(names))
 
+def explicit_intent(question):
+    q = question.casefold().strip()
+    q = re.sub(r"\s+", " ", q).rstrip("?.!")
+
+    if re.search(r"\b(previous match|last match|career|ipl|weather|world cup)\b", q):
+        return None
+
+    if re.fullmatch(
+        r"(what about|tell me about|how is|what is happening in)\s+(this|the current|current|the)\s+match",
+        q
+    ):
+        return AskIntent(metric="match_summary")
+
+    if (
+        re.search(r"\bwicket\s*takers?\b", q)
+        and re.search(r"\b(list|all|show|name)\b", q)
+    ):
+        team = next((t for t in PLAYERS if t.casefold() in q), None)
+        innings = 1 if "first inning" in q else 2 if "second inning" in q else None
+
+        return AskIntent(
+            metric="wicket_takers",
+            team=team,
+            team_role="bowling",
+            innings=innings
+        )
+
+    return None
+
 def fallback_intent(question):
+    explicit = explicit_intent(question)
+    if explicit is not None:
+        return explicit
+    
     q = question.casefold().strip().rstrip("?")
     q = re.sub(r"[-]", " ", q)
 
@@ -71,11 +136,19 @@ def fallback_intent(question):
     if len(names) == 2 and re.search(r"\b(compare|versus|vs)\b", q):
         return AskIntent(metric="player_compare", player=names[0], other_player=names[1], **scope)
 
-    if re.search(r"half\s*cent(?:ury|ruy)|\b50\b|\bfifty\b|\bfifties\b", q):
-        return AskIntent(metric="half_centuries", **scope)
+    if re.search(r"half\s*cent(?:ury|ruy|ruy|uries)|\b50\b|\bfifty\b|\bfifties\b", q):
+        return AskIntent(
+            metric="half_centuries",
+            player=names[0] if len(names) == 1 else None,
+            **scope
+        )
 
     if re.search(r"\b(century|centuries|hundred|100)\b", q):
-        return AskIntent(metric="centuries", **scope)
+        return AskIntent(
+            metric="centuries",
+            player=names[0] if len(names) == 1 else None,
+            **scope
+        )
 
     if q.startswith(("what is a ", "what is an ", "what does ")):
         rules = {
@@ -186,8 +259,12 @@ async def classify_question(question, card):
                 "players": PLAYERS
             },
             AskIntent,
-            providers=("groq", "gemini")
+            providers=("groq", "gemini", "cloudflare", "openrouter")
         )
+        explicit = explicit_intent(question)
+        if explicit is not None and intent != explicit:
+            return explicit, "fallback"
+        
         if intent.metric == "unsupported":
             fallback = fallback_intent(question)
             if fallback.metric != "unsupported":
@@ -330,6 +407,30 @@ def ground_answer(intent, card, events):
         first = describe_player(intent.player, batters, bowlers, intent.stat)
         second = describe_player(intent.other_player, batters, bowlers, intent.stat)
         return f"{first} {second}"
+
+    if metric == "wicket_takers":
+        answers = []
+
+        for entry in bowling_entries:
+            takers = sorted(
+                [p for p in entry["bowlers"] if p["wickets"] > 0],
+                key=lambda p: (-p["wickets"], p["name"])
+            )
+
+            heading = f'Innings {entry["innings"]} ({entry["bowlingTeam"]} bowling)'
+
+            if not takers:
+                answers.append(f"{heading}: No wickets taken yet.")
+                continue
+
+            figures = ", ".join(
+                f'{p["name"]}: {p["wickets"]} wicket(s), {p["wickets"]}/{p["runs"]} ({p["overs"]} overs)'
+                for p in takers
+            )
+
+            answers.append(f"{heading}: {figures}.")
+
+        return "\n".join(answers) or "No bowling statistics are available for that selection."
 
     if metric in ("half_centuries", "centuries"):
         threshold = 50 if metric == "half_centuries" else 100

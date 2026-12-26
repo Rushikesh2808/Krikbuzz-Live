@@ -72,53 +72,46 @@ def settle_predictions(db, event):
     innings = event["innings"]
     over = event["over"]
 
-    previous_balls = db.scalars(
-        select(Ball).where(
-            Ball.match_id == match_id,
-            Ball.cycle == cycle,
-            Ball.innings == innings,
-            Ball.over == over
-        )
-    ).all()
-
-    actual_runs = sum(ball.payload["totalRuns"] for ball in previous_balls)
-    actual_runs += event["totalRuns"]
-    actual_bucket = get_bucket(actual_runs)
-
     predictions = db.scalars(
         select(Prediction).where(
             Prediction.match_id == match_id,
             Prediction.cycle == cycle,
             Prediction.innings == innings,
-            Prediction.over == over,
-            Prediction.status == "pending"
+            Prediction.status == "pending",
+            Prediction.over >= over if innings_complete else Prediction.over == over
         )
     ).all()
 
-    changed = bool(predictions)
+    if not predictions:
+        return False
 
-    for prediction in predictions:
-        prediction.actual_runs = actual_runs
-        prediction.points = calculate_points(prediction.bucket, actual_bucket)
-        prediction.status = "scored"
+    current = [p for p in predictions if p.over == over]
 
-    if innings_complete:
-        unplayed = db.scalars(
-            select(Prediction).where(
-                Prediction.match_id == match_id,
-                Prediction.cycle == cycle,
-                Prediction.innings == innings,
-                Prediction.over > over,
-                Prediction.status == "pending"
+    if current:
+        previous_balls = db.scalars(
+            select(Ball.payload).where(
+                Ball.match_id == match_id,
+                Ball.cycle == cycle,
+                Ball.innings == innings,
+                Ball.over == over
             )
         ).all()
 
-        for prediction in unplayed:
-            prediction.status = "void"
+        actual_runs = sum(ball["totalRuns"] for ball in previous_balls)
+        actual_runs += event["totalRuns"]
+        actual_bucket = get_bucket(actual_runs)
 
-        changed = changed or bool(unplayed)
+        for prediction in current:
+            prediction.actual_runs = actual_runs
+            prediction.points = calculate_points(prediction.bucket, actual_bucket)
+            prediction.status = "scored"
 
-    return changed
+    if innings_complete:
+        for prediction in predictions:
+            if prediction.over > over:
+                prediction.status = "void"
+
+    return True
 
 def build_leaderboard(db, match_id):
     total_points = func.sum(Prediction.points)

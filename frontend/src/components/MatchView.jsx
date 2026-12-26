@@ -44,7 +44,7 @@ function BallChip({ ball }) {
                         outcome === "NB" ? "extra no-ball" : "";
 
     return (
-        <span className={`ball-chip ${style}`} title={`${ball.over}.${ball.ball}`}>
+        <span className={`ball-chip ${style}`} title={`${ball.over-1}.${ball.ball}`}>
             {outcome}
         </span>
     );
@@ -234,7 +234,7 @@ export function Commentary({ balls, cycle }) {
                     <article className="delivery" key={ball.seq}>
                         <div className="delivery-marker">
                             <BallChip ball={ball} />
-                            <small>{ball.over}.{ball.ball}</small>
+                            <small>{ball.over-1}.{ball.ball}</small>
                         </div>
 
                         <div className="delivery-content">

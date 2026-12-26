@@ -173,6 +173,7 @@ async def process_commentary_batch():
         instruction,
         payload,
         CommentaryBatch,
+        providers=("gemini", "cloudflare", "groq"),
         validator=lambda result: validate_commentaries(result, events)
     )
 

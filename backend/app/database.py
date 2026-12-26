@@ -1,4 +1,4 @@
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 from .config import settings
 
@@ -22,8 +22,24 @@ else:
         pool_size=3,
         max_overflow=2,
         pool_timeout=15,
-        pool_recycle=300
+        pool_recycle=300,
+        connect_args={"connect_timeout": 10}
     )
+
+    @event.listens_for(engine, "connect")
+    def configure_postgres(dbapi_connection, connection_record):
+        previous = dbapi_connection.autocommit
+        dbapi_connection.autocommit = True
+        try:
+            with dbapi_connection.cursor() as cursor:
+                cursor.execute("""
+                    SELECT
+                        set_config('idle_in_transaction_session_timeout', '30s', false),
+                        set_config('lock_timeout', '5s', false),
+                        set_config('application_name', 'krikbuzz-live', false)
+                """)
+        finally:
+            dbapi_connection.autocommit = previous
 
 SessionLocal = sessionmaker(
     bind=engine,

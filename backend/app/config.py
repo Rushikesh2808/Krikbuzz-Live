@@ -12,6 +12,12 @@ class Settings(BaseSettings):
     groq_model: str = "openai/gpt-oss-20b"
     ai_timeout_seconds: float = 8
     ai_cooldown_seconds: int = 30
+    
+    openrouter_api_key: str = ""
+    openrouter_model: str = "openrouter/free"
+    cloudflare_account_id: str = ""
+    cloudflare_api_token: str = ""
+    cloudflare_model: str = "@cf/meta/llama-3.1-8b-instruct"
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
