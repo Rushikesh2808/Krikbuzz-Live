@@ -1,11 +1,11 @@
 import {
     Activity, ClipboardList, Radio, Target,
     MessageCircle, Sparkles, Zap
-}
+} from 'lucide-react';
 
-    from 'lucide-react';
+import WicketAlerts from "./WicketAlerts";
 
-export default function Layout({ page, onPage, status, children, account }) {
+export default function Layout({ page, onPage, status, children, account, token }) {
     const navigation = [
         { id: "live", label: "Live", icon: Activity },
         { id: "scorecard", label: "Scorecard", icon: ClipboardList },
@@ -92,6 +92,7 @@ export default function Layout({ page, onPage, status, children, account }) {
                                 : status === 'connecting' ? 'Connecting' : 'Reconnecting'}
                         </div>
 
+                        <WicketAlerts token={token} />
                         {account}
                     </div>
                 </header>

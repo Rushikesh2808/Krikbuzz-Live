@@ -62,7 +62,8 @@ function App() {
   };
 
   return (
-    <Layout page={page} onPage={changePage} status={live.status} account={account}>
+    <Layout page={page} onPage={changePage} status={live.status}
+      account={account} token={auth.token}>
       <div className="page-heading">
         <div>
           <h1>{titles[page]}</h1>

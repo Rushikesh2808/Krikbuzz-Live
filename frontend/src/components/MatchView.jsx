@@ -240,7 +240,6 @@ export function Commentary({ balls, cycle }) {
                         <div className="delivery-content">
                             <div className="delivery-heading">
                                 <strong>{ball.bowler} to {ball.batter}</strong>
-                                <small>#{ball.seq}</small>
                             </div>
 
                             <p>{ball.commentary || "Delivery recorded."}</p>

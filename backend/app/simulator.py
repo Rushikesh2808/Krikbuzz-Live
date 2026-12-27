@@ -9,6 +9,7 @@ from .prediction_engine import settle_predictions, build_leaderboard, next_predi
 from .commentary import attach_fallback
 from .summaries import create_pending_summary
 from time import perf_counter
+from .notifications import enqueue_wicket
 
 logger = logging.getLogger("uvicorn.error")
 match_lock = asyncio.Lock()
@@ -88,6 +89,11 @@ async def produce_ball(match_id="demo"):
                 "matchId" : match_id,
                 "summary" : summary
             })
+
+        try:
+            enqueue_wicket(event)
+        except Exception:
+            logger.warning("Wicket alert could not be queued")
 
         return event
 

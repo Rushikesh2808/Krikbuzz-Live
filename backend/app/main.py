@@ -14,6 +14,7 @@ from .commentary import commentary_worker
 from .summaries import summary_worker, backfill_recent_summaries
 from .config import settings
 from .retention import retention_worker
+from .notifications import router as notifications_router, notification_worker
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -25,6 +26,7 @@ async def lifespan(app: FastAPI):
     commentary_task = asyncio.create_task(commentary_worker())
     summary_task = asyncio.create_task(summary_worker())
     retention_task = asyncio.create_task(retention_worker())
+    notification_task = asyncio.create_task(notification_worker())
 
     try:
         yield
@@ -33,12 +35,14 @@ async def lifespan(app: FastAPI):
         commentary_task.cancel()
         summary_task.cancel()
         retention_task.cancel()
+        notification_task.cancel()
 
         await asyncio.gather(
             simulator_task,
             commentary_task,
             summary_task,
             retention_task,
+            notification_task,
             return_exceptions=True
         )
 
@@ -62,6 +66,7 @@ app.include_router(matches_router)
 app.include_router(predictions_router)
 app.include_router(chat_router)
 app.include_router(intelligence_router)
+app.include_router(notifications_router)
 
 @app.get("/api/health")
 async def health():

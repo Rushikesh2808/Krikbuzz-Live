@@ -36,13 +36,17 @@ def test_provider_failover(monkeypatch):
 
     async def run():
         result, provider = await service.generate_json(
-            "Moderate", {}, ModerationDecision
+            "Moderate", {}, ModerationDecision,
+            providers=("gemini", "groq")
         )
         assert result.allowed is True
         assert provider == "groq"
         assert calls == ["gemini", "groq"]
 
-        await service.generate_json("Moderate", {}, ModerationDecision)
+        await service.generate_json(
+            "Moderate", {}, ModerationDecision,
+            providers=("gemini", "groq")
+        )
         assert calls == ["gemini", "groq", "groq"]
 
     asyncio.run(run())
@@ -61,7 +65,10 @@ def test_invalid_json_failover(monkeypatch):
     monkeypatch.setattr(service, "_call", fake_call)
 
     result, provider = asyncio.run(
-        service.generate_json("Moderate", {}, ModerationDecision)
+        service.generate_json(
+            "Moderate", {}, ModerationDecision,
+            providers=("gemini", "groq")
+        )
     )
     assert result.allowed is False
     assert provider == "groq"
@@ -97,7 +104,10 @@ def test_safety_rejection_not_bypassed(monkeypatch):
 
     with pytest.raises(AISafetyBlocked):
         asyncio.run(
-            service.generate_json("Moderate", {}, ModerationDecision)
+            service.generate_json(
+                "Moderate", {}, ModerationDecision,
+                providers=("gemini", "groq")
+            )
         )
 
     assert calls == ["gemini"]

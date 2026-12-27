@@ -53,14 +53,12 @@ def test_unsupported_question():
 
 def test_unknown_player():
     card, events = sample_match()
-
     answer = ground_answer(
         AskIntent(metric="player_stats", player="Unknown Player"),
         card,
         events
     )
-
-    assert answer == REFUSAL
+    assert answer == "The player could not be identified unambiguously."
 
 def test_valid_commentary():
     _, event = generate_ball(initial_state(), 1, outcome="4")

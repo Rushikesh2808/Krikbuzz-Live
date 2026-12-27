@@ -27,6 +27,11 @@ class Settings(BaseSettings):
     retention_interval_seconds: int = 300
     retention_batch_size: int = 500
 
+    push_enabled: bool = False
+    vapid_public_key: str = ""
+    vapid_private_key: str = ""
+    vapid_subject: str = ""
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 settings = Settings()
