@@ -24,7 +24,7 @@ class AIService:
         self.slots = asyncio.Semaphore(4)
         self.rate_limit_hits = {}
         self.task_disabled_until = {}
-            
+
     def _get_cooldown(self, provider, error):
         cooldown = settings.ai_cooldown_seconds
 
@@ -123,7 +123,11 @@ class AIService:
 
         raise ValueError(f"Unknown AI provider: {provider}")
 
-    async def generate_json(self, instruction, payload, schema, providers=("cloudflare", "groq", "gemini"), validator=None):        
+    async def generate_json(self,
+            instruction, payload, schema,
+            providers=("cloudflare", "groq", "gemini","openrouter"),
+            validator=None):
+
         system = (
             instruction +
             "\nReturn only valid JSON matching this schema:\n" +
@@ -197,7 +201,7 @@ class AIService:
 
         finally:
             self.slots.release()
-            
+
     async def _openrouter(self, client, system, payload):
         if (
             settings.openrouter_model != "openrouter/free"
@@ -225,7 +229,7 @@ class AIService:
             raise AISafetyBlocked()
 
         return choice["message"]["content"]
-    
+
     async def _cloudflare(self, client, system, payload):
         url = (
             f"https://api.cloudflare.com/client/v4/accounts/"
