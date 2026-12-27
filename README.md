@@ -1,6 +1,11 @@
 # Krikbuzz Live
 
-A real-time cricket match centre built with FastAPI, React, PostgreSQL and WebSockets. Follow a continuously simulated India vs Australia T20 match, predict upcoming overs, interact with other fans and explore match statistics through AI-assisted features.
+A real-time cricket match centre built with FastAPI, React, PostgreSQL and
+WebSockets. Follow a continuously simulated India vs Australia T20 match,
+predict upcoming overs, interact with other fans and explore match statistics
+through AI-assisted features. Opt in to wicket notifications even when
+the match tab is closed.
+
 Built for the India AI Open Round 2 full-stack development assignment.
 
 **Note:** This is a cricket simulation, not a live feed of real-world matches.
@@ -34,12 +39,23 @@ Built for the India AI Open Round 2 full-stack development assignment.
 - Real-time fan chat with rate limiting and AI moderation.
 - Ask the Match: natural-language questions about recorded match statistics.
 
+### Wicket notifications (bonus feature)
+
+- Opt-in browser push alerts for newly committed wickets.
+- Sign in to enable notifications using the bell in the header; opt out at any time.
+- Alerts include the batter, bowler, score and overs.
+- Clicking an alert opens or focuses the match website.
+- Background delivery works without an open match tab on the tested Chrome setup.
+
 ### AI features
 
 - **Commentary:** AI selects factual commentary from allowed descriptions.
-- **Ask the Match:** AI interprets questions; backend code grounds answers in stored match statistics.
-- **Chat moderation:** local checks and AI classification filter messages before publication.
-- **Innings highlights:** AI selects highlights from facts calculated by the application.
+- **Ask the Match:** AI interprets questions; backend code grounds answers in
+  stored match statistics.
+- **Chat moderation:** local checks and AI classification filter messages
+  before publication.
+- **Innings highlights:** AI selects highlights from facts calculated by the
+  application.
 
 ## Technology Stack
 
@@ -50,12 +66,14 @@ Built for the India AI Open Round 2 full-stack development assignment.
 - **Local database option:** SQLite.
 - **Authentication:** JWT and Argon2 password hashing.
 - **AI:** Cloudflare Workers AI, Groq and OpenRouter; optional Gemini integration.
+- **Web Push:** browser Push API, service worker, VAPID and pywebpush.
 - **Testing:** pytest and a custom WebSocket load test.
 - **Deployment:** Vercel (frontend), Lunafy (backend), Supabase (database).
 
 ## Architecture
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"darkMode": false, "background": "#FFFFFF", "primaryColor": "#F0F6FF", "primaryTextColor": "#172B4D", "primaryBorderColor": "#6685B0", "secondaryColor": "#F4F8FC", "tertiaryColor": "#FFFFFF", "lineColor": "#465B75", "textColor": "#172B4D", "mainBkg": "#F0F6FF", "clusterBkg": "#F8FAFC", "clusterBorder": "#A4B8CF", "edgeLabelBackground": "#FFFFFF", "actorBkg": "#F0F6FF", "actorBorder": "#6685B0", "actorTextColor": "#172B4D", "signalColor": "#465B75", "signalTextColor": "#172B4D", "labelBoxBkgColor": "#FFFFFF", "labelTextColor": "#172B4D"}, "themeCSS": "background-color: #FFFFFF !important;"}}%%
 flowchart TD
     U[Browser] --> F[React / Vercel]
     F <-->|REST and WebSocket| B[FastAPI / Lunafy]
@@ -69,14 +87,25 @@ flowchart TD
     W --> H
     AI --> P[Cloudflare / Groq / OpenRouter / optional Gemini]
     R[Retention worker] --> D
+    S -->|New committed wicket| N[Notification queue and worker]
+    B -->|Store subscriptions| D
+    N -->|Read subscriptions| D
+    N -->|Web Push with VAPID| PS[Browser push service]
+    PS --> SW[Browser service worker]
+    SW -->|Display notification| U
 ```
 
-The backend uses one Uvicorn worker. The simulator, match synchronization lock and WebSocket event hub are process-local.
+The backend uses one Uvicorn worker. The simulator, match synchronization lock
+and WebSocket event hub are process-local.
 
-- PostgreSQL stores match state, ordered deliveries, accounts, predictions, approved chat messages and innings summaries.
+- PostgreSQL stores match state, ordered deliveries, accounts, predictions,
+  approved chat messages, innings summaries and push subscriptions.
 - REST endpoints provide snapshots, authentication and application actions.
 - WebSockets broadcast committed deliveries and other application events.
-- Background workers handle AI commentary and innings highlights separately from the simulator.
+- Background workers handle AI commentary and innings highlights separately
+  from the simulator.
+- A bounded, independent Web Push worker delivers wicket alerts after
+  the normal commit and WebSocket broadcast.
 - Redis and a distributed event broker are not implemented.
 
 ## Project Structure
@@ -107,13 +136,19 @@ Krikbuzz-Live/
 │   │   ├── ai_service.py
 │   │   ├── commentary.py
 │   │   ├── summaries.py
-│   │   └── retention.py
+│   │   ├── retention.py
+│   │   └── notifications.py
 │   ├── tests/
+│   │   └── test_notifications.py
+│   ├── generate_vapid.py
 │   ├── .env.example
 │   └── requirements.txt
 ├── frontend/
+│   ├── public/
+│   │   └── push-sw.js
 │   ├── src/
 │   │   ├── components/
+│   │   │   └── WicketAlerts.jsx
 │   │   ├── App.jsx
 │   │   ├── api.js
 │   │   ├── useAuth.js
@@ -121,7 +156,9 @@ Krikbuzz-Live/
 │   ├── .env.example
 │   └── package.json
 ├── lunafy_start.py
-└── requirements.txt
+├── requirements.txt
+├── README.md
+└── ARCHITECTURE.md
 ```
 
 ## Local Setup
@@ -236,11 +273,29 @@ from the deployment region during testing.
 - `RETENTION_INTERVAL_SECONDS=300`
 - `RETENTION_BATCH_SIZE=500`
 
+**Optional wicket push configuration**
+
+```dotenv
+PUSH_ENABLED=false
+VAPID_PUBLIC_KEY=
+VAPID_PRIVATE_KEY=
+VAPID_SUBJECT=
+```
+
+To enable alerts, install the backend requirements (including
+`pywebpush==2.5.0`), run `python generate_vapid.py` from `backend/`, and
+store the generated keys in the private backend environment. Set
+`PUSH_ENABLED=true` and a valid contact URI (for example,
+`mailto:your-email@example.com`) as `VAPID_SUBJECT`. Restart the backend
+after changing its configuration. Keep the signing keys stable across
+redeployments. Use HTTPS in production or localhost during development.
+
 ### Frontend
 
 - `VITE_API_URL`: public backend origin.
 
-Never place database credentials, AI API keys or JWT secrets in frontend
+Never place database credentials, AI API keys, JWT secrets or VAPID private
+keys in frontend
 environment variables. Real environment files should not be committed.
 
 ## Main API Endpoints
@@ -270,6 +325,12 @@ refer to Swagger UI.
 - `POST /api/matches/demo/ask`: ask a match-related question.
 - `GET /api/matches/demo/summaries`: innings highlights.
 
+**Wicket notifications**
+
+- `GET /api/notifications/public-key`: retrieve the public VAPID key.
+- `POST /api/notifications/subscribe`: register a browser subscription (authenticated).
+- `POST /api/notifications/unsubscribe`: remove an owned subscription (authenticated).
+
 **WebSocket**
 
 ```text
@@ -293,6 +354,20 @@ duplicate deliveries or detect gaps.
 
 If the requested sequence is older than the retained history, the client
 recovers by fetching a fresh snapshot.
+
+## Background Wicket Alerts
+
+The bell registers a browser service worker and a Web Push subscription
+after the fan grants permission. The authenticated subscription is stored
+in PostgreSQL. When a new wicket is committed and broadcast, the simulator
+enqueues an alert without waiting for external push requests. A separate
+worker sends the alert through the browser's push service. The service
+worker displays it even when the match tab is closed.
+
+Alerts are best-effort: no historical wicket notifications are sent during
+WebSocket replay, and push-service acceptance does not guarantee display.
+Delivery depends on browser and operating-system settings. This is not an
+offline match viewer or a guarantee of delivery after the browser itself closes.
 
 ## AI Reliability and Grounding
 
@@ -320,7 +395,8 @@ interpretation and moderation are not guaranteed to be perfect.
 - The default threshold is 86,400 deliveries.
 - Current and previous match cycles are protected from cleanup.
 - Match sequence numbers remain unchanged.
-- User accounts, predictions, chat messages and innings summaries are preserved.
+- User accounts, predictions, chat messages, innings summaries and push
+  subscriptions are preserved by ball retention.
 
 The retention threshold is not a strict total database size cap.
 
@@ -329,12 +405,16 @@ request validation, chat rate limiting, restricted CORS origins and
 environment-based credentials. Database uniqueness constraints protect
 delivery sequences and prediction records.
 
+Push subscriptions are authenticated and ownership-checked. HTTPS endpoint
+allowlisting, key validation, no outbound redirects and subscription limits
+restrict misuse. Expired subscriptions are removed on HTTP 404 or 410.
+
 These controls do not represent a formal security audit.
 
 ## Testing
 
 Backend tests are located in `backend/tests/` and cover cricket simulation,
-predictions, fan chat, match intelligence and innings summaries.
+predictions, fan chat, match intelligence, innings summaries and notifications.
 
 Run tests from the backend directory with a separate test database and test
 configuration, not the production database:
@@ -383,6 +463,28 @@ These are message arrival intervals, not network latency measurements.
 The later sample includes initial fast replay messages. The measurements
 do not guarantee future delivery timing under load.
 
+**Realtime fan-out and missed-ball recovery**
+
+- Production before Web Push: two clients received five tested balls with
+  maximum observed arrival skew of 539.78 ms. A 10-second disconnect was
+  followed by all six missed balls in order, then continued live streaming.
+- Local after Web Push: two clients received five tested balls with maximum
+  observed arrival skew of 0.16 ms. All five missed balls after a 10-second
+  disconnect were replayed in order, then live streaming continued.
+- These are small-sample arrival-skew measurements, not an end-to-end
+  latency guarantee. Production fan-out/replay has not been re-measured
+  after the notification deployment.
+
+**Wicket notification checks**
+
+- All 52 backend tests passed, including three notification unit tests:
+  endpoint allowlist, confirmed-wicket queue deduplication and disabled/full
+  queue handling.
+- Local manual checks passed: actual wicket notification, tab closed,
+  notification click and disabling alerts.
+- Production: bell, actual wicket notification and receipt with match tab
+  closed were confirmed by the developer.
+
 **Other development checks**
 
 - 10 isolated data-retention and reconnect-recovery checks passed.
@@ -397,7 +499,8 @@ do not guarantee future delivery timing under load.
 - Entry point: `lunafy_start.py`.
 - Runtime: Python 3.11, one Uvicorn worker.
 - Application port: 3000.
-- Configure private backend environment variables on the host.
+- Configure private backend environment variables on the host, including
+  VAPID settings when wicket push is enabled.
 
 ### Database: Supabase
 
@@ -411,6 +514,7 @@ do not guarantee future delivery timing under load.
 - Build command: `npm run build`.
 - Output directory: `dist`.
 - Set `VITE_API_URL=https://krikbuzz-live.lunafy.dev`.
+- The static build includes `/push-sw.js`. No VAPID private key is needed on Vercel.
 
 Include the exact production frontend origin in backend CORS configuration:
 
@@ -428,10 +532,20 @@ The deployed demo depends on free hosting availability and renewal.
 - AI features remain subject to external provider quotas and availability.
 - Raw delivery history is limited by the retention policy.
 - Chat, prediction and summary records can continue to grow.
+- Web Push supports allowlisted browser endpoints; Chrome delivery was
+  manually verified. Alerts are limited to 30 subscriptions overall and
+  three per user in this single-process demo. The queue is in memory and
+  may drop alerts under overload or on restart.
 
-For larger deployments, separate the simulator from WebSocket gateways, introduce a shared event broker such as Redis, use shared rate limiting, cache read-heavy endpoints and perform progressive load testing.
+For larger deployments, separate the simulator from WebSocket gateways,
+introduce a shared event broker such as Redis, use shared rate limiting,
+cache read-heavy endpoints and perform progressive load testing.
 
-These are proposed improvements, not implemented features. Redis is not a dependency of the current project.
+These are proposed improvements, not implemented features. Redis is not a
+dependency of the current project.
+
+See [ARCHITECTURE.md](ARCHITECTURE.md) for internal workflows, data design
+and scaling trade-offs.
 
 ## Author
 
