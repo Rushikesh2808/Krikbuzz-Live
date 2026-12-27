@@ -17,6 +17,21 @@ Built for the India AI Open Round 2 full-stack development assignment.
 - **API documentation:** [Swagger UI](https://krikbuzz-live.lunafy.dev/docs)
 - **API health:** [Health endpoint](https://krikbuzz-live.lunafy.dev/api/health)
 
+## Test Logins and Evaluation
+
+The public live match, scorecard and highlights are available without login.
+To test authenticated features:
+
+1. Open the live demo in an incognito window.
+2. Use **Log in / Sign up** to create a separate fan account with a unique
+   email address and a password chosen for this test.
+3. Sign in with that account to submit predictions, send chat messages and
+   enable wicket alerts.
+
+Self-service registration is available for evaluators; no shared login is
+needed to explore the public match. No pre-created shared fan credentials
+are published here. Never publish personal or administrator credentials.
+
 ## Features
 
 ### Live cricket
@@ -56,6 +71,27 @@ Built for the India AI Open Round 2 full-stack development assignment.
   before publication.
 - **Innings highlights:** AI selects highlights from facts calculated by the
   application.
+
+## Feature Status
+
+**Implemented and tested**
+
+- Live match simulation, scoreboard, current over and detailed scorecard.
+- WebSocket event fan-out, ordered replay and snapshot recovery for expired
+  delivery cursors.
+- User registration and login, predictions, scoring and leaderboard.
+- Fan chat with AI moderation, AI-assisted commentary, Ask the Match and
+  innings highlights.
+- Persistent PostgreSQL storage and delivery-history retention.
+- Optional wicket Web Push alerts, including delivery after the match tab
+  is closed on the tested browser.
+
+**Deployed:** React frontend on Vercel, FastAPI backend on Lunafy and
+PostgreSQL on Supabase.
+
+**Not implemented:** Redis, multi-worker event distribution and large-scale
+production load validation. See the recorded test results for the actual
+test scope and measurements.
 
 ## Technology Stack
 
@@ -388,6 +424,45 @@ Rate-limit cooldowns reduce repeated requests to unavailable providers.
 
 These controls reduce fabricated statistics, but natural-language question
 interpretation and moderation are not guaranteed to be perfect.
+
+## AI Usage Log
+
+### AI-assisted development
+
+During development of Krikbuzz Live, ChatGPT assisted with the following:
+
+- Breaking the assignment into milestones, planning the architecture and
+  explaining implementation choices.
+- Generating and revising portions of the backend and frontend code,
+  including the notification integration.
+- Diagnosing issues in AI provider handling, match Q&A, replay, database
+  retention, UI layout and deployment.
+- Drafting testing instructions, test cases and project documentation.
+
+The developer integrated the suggested changes into the project, ran local
+and production verification, reported the results and deployed the
+application. Recorded test results are distinguished from proposed
+improvements.
+
+### AI usage in the running application
+
+- **Ball-by-ball commentary:** selects a validated description from
+  predefined factual options derived from a committed delivery.
+- **Ask the Match:** interprets questions into supported intents; backend
+  grounding code obtains the answer from stored match data.
+- **Fan chat moderation:** classifies submitted messages before publication,
+  in addition to local abuse checks. Unverified messages are not published.
+- **Innings highlights:** selects validated highlights calculated from
+  recorded innings statistics.
+
+Cloudflare Workers AI, Groq and OpenRouter passed deployed connectivity
+checks. Gemini is an optional provider that was unavailable from the
+deployment region during testing. LLM calls use structured response
+validation and provider failover where configured.
+
+The simulator, scoring, database updates, replay and wicket push payloads
+do not depend on an LLM. AI model availability and correctness are not
+guaranteed.
 
 ## Data Retention and Security
 
