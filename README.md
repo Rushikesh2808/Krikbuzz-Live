@@ -19,18 +19,30 @@ Built for the India AI Open Round 2 full-stack development assignment.
 
 ## Test Logins and Evaluation
 
-The public live match, scorecard and highlights are available without login.
-To test authenticated features:
+The live scoreboard, ball-by-ball commentary and
+match statistics can be accessed without authentication.
 
-1. Open the live demo in an incognito window.
-2. Use **Log in / Sign up** to create a separate fan account with a unique
-   email address and a password chosen for this test.
-3. Sign in with that account to submit predictions, send chat messages and
-   enable wicket alerts.
+### Demo Fan Account
 
-Self-service registration is available for evaluators; no shared login is
-needed to explore the public match. No pre-created shared fan credentials
-are published here. Never publish personal or administrator credentials.
+- Email: fantest123@gmail.com
+- Password: FanTest@123
+- Role: Fan
+
+The demo account can be used to test predictions,
+leaderboard participation, moderated fan chat and
+wicket push notifications.
+
+Evaluators can also register a separate fan account
+through the signup interface.
+
+### Administrator Access
+
+Administrator privileges are restricted to protected
+backend operations, including manual match simulation.
+
+The application does not include a separate admin
+dashboard. Administrative credentials are intentionally
+not published for security reasons.
 
 ## Features
 
