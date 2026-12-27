@@ -13,6 +13,7 @@ from .intelligence import router as intelligence_router
 from .commentary import commentary_worker
 from .summaries import summary_worker, backfill_recent_summaries
 from .config import settings
+from .retention import retention_worker
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -23,6 +24,7 @@ async def lifespan(app: FastAPI):
     simulator_task = asyncio.create_task(simulate_forever())
     commentary_task = asyncio.create_task(commentary_worker())
     summary_task = asyncio.create_task(summary_worker())
+    retention_task = asyncio.create_task(retention_worker())
 
     try:
         yield
@@ -30,11 +32,13 @@ async def lifespan(app: FastAPI):
         simulator_task.cancel()
         commentary_task.cancel()
         summary_task.cancel()
+        retention_task.cancel()
 
         await asyncio.gather(
             simulator_task,
             commentary_task,
             summary_task,
+            retention_task,
             return_exceptions=True
         )
 

@@ -1,7 +1,7 @@
 import asyncio
 from contextlib import suppress
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
-from sqlalchemy import select
+from sqlalchemy import select, func
 from .database import SessionLocal
 from .models import Match, Ball
 from .hub import hub
@@ -10,10 +10,18 @@ from .commentary import ball_to_event
 
 router = APIRouter()
 
-def get_latest_seq(match_id):
+def get_replay_bounds(match_id):
     with SessionLocal() as db:
-        match = db.get(Match, match_id)
-        return match.seq if match else None
+        earliest_seq = (
+            select(func.min(Ball.seq))
+            .where(Ball.match_id == match_id)
+            .scalar_subquery()
+        )
+
+        return db.execute(
+            select(Match.seq, earliest_seq)
+            .where(Match.id == match_id)
+        ).one_or_none()
 
 def get_replay_batch(match_id, since, highwater):
     with SessionLocal() as db:
@@ -43,11 +51,11 @@ async def stream_events(websocket, match_id, since, highwater, subscriber):
             get_replay_batch, match_id, cursor, highwater
         )
         if not balls:
-            await websocket.close(code=1011)
+            await websocket.close(code=1008, reason="Replay history unavailable")
             return
         for event in balls:
             if event["seq"] != cursor + 1:
-                await websocket.close(code=1011)
+                await websocket.close(code=1008, reason="Replay sequence gap")
                 return
             await send_event(websocket, event)
             cursor = event["seq"]
@@ -81,10 +89,24 @@ async def websocket_endpoint(websocket: WebSocket, matchId: str, since: int = 0)
         return
 
     async with match_lock:
-        highwater = await asyncio.to_thread(get_latest_seq, matchId)
-        if highwater is None or since > highwater:
-            await websocket.close(code=1008)
+        bounds = await asyncio.to_thread(get_replay_bounds, matchId)
+
+        if bounds is None:
+            await websocket.close(code=1008, reason="Match unavailable")
             return
+
+        highwater, earliest = bounds
+        if since > highwater:
+            await websocket.close(code=1008, reason="Invalid sequence")
+            return
+
+        if (
+            since < highwater and
+            (earliest is None or since < earliest - 1)
+        ):
+            await websocket.close(code=1008, reason="Replay history expired")
+            return
+
         subscriber = hub.subscribe(matchId)
 
     sender = asyncio.create_task(
