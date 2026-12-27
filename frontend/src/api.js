@@ -78,12 +78,12 @@ export const matchApi = {
 
     sendChat: (text, token) =>
         api(`${matchPath}/chat`, {
-            method: "POST", body: { text }, token
+            method: "POST", body: { text }, token, timeout: 45000
         }),
 
     ask: question =>
         api(`${matchPath}/ask`, {
-            method: "POST", body: { question }
+            method: "POST", body: { question }, timeout: 45000
         }),
 
     simulate: token =>

@@ -12,6 +12,7 @@ from .chat import router as chat_router
 from .intelligence import router as intelligence_router
 from .commentary import commentary_worker
 from .summaries import summary_worker, backfill_recent_summaries
+from .config import settings
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -45,7 +46,7 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origins=settings.cors_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"]

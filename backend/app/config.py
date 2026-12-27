@@ -18,6 +18,11 @@ class Settings(BaseSettings):
     cloudflare_account_id: str = ""
     cloudflare_api_token: str = ""
     cloudflare_model: str = "@cf/meta/llama-3.1-8b-instruct"
+    
+    cors_origins: list[str] = [
+        "http://localhost:5173",
+        "http://127.0.0.1:5173"
+    ]
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

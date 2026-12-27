@@ -12,3 +12,28 @@ node_modules/
 dist/
 .vscode/
 *.log
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local databases
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# Frontend
+node_modules/
+dist/
+.vercel/
