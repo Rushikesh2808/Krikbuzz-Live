@@ -245,10 +245,6 @@ export function Commentary({ balls, cycle }) {
 
                             <p>{ball.commentary || "Delivery recorded."}</p>
 
-                            <SourceBadge
-                                source={ball.commentarySource}
-                                pending={ball.commentaryPending}
-                            />
                         </div>
                     </article>
                 ))}
