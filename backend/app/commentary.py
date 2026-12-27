@@ -110,14 +110,24 @@ def pending_balls(limit=8):
 def save_commentaries(items, provider):
     updates = []
 
+    if not items:
+        return updates
+
+    sequences = [item.seq for item in items]
+
     with SessionLocal.begin() as db:
-        for item in items:
-            ball = db.scalar(
-                select(Ball).where(
-                    Ball.match_id == "demo",
-                    Ball.seq == item.seq
-                )
+        balls = db.scalars(
+            select(Ball).where(
+                Ball.match_id == "demo",
+                Ball.seq.in_(sequences),
+                Ball.commentary.is_(None)
             )
+        ).all()
+
+        balls_by_seq = {ball.seq: ball for ball in balls}
+
+        for item in items:
+            ball = balls_by_seq.get(item.seq)
 
             if ball is None or ball.commentary is not None:
                 continue

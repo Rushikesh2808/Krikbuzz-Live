@@ -72,22 +72,29 @@ def settle_predictions(db, event):
     innings = event["innings"]
     over = event["over"]
 
-    predictions = db.scalars(
-        select(Prediction).where(
-            Prediction.match_id == match_id,
-            Prediction.cycle == cycle,
-            Prediction.innings == innings,
-            Prediction.status == "pending",
-            Prediction.over >= over if innings_complete else Prediction.over == over
-        )
-    ).all()
+    query = select(Prediction).where(
+        Prediction.match_id == match_id,
+        Prediction.cycle == cycle,
+        Prediction.innings == innings,
+        Prediction.status == "pending"
+    )
+
+    if innings_complete:
+        query = query.where(Prediction.over >= over)
+    else:
+        query = query.where(Prediction.over == over)
+
+    predictions = db.scalars(query).all()
 
     if not predictions:
         return False
 
-    current = [p for p in predictions if p.over == over]
+    current_predictions = [
+        prediction for prediction in predictions
+        if prediction.over == over
+    ]
 
-    if current:
+    if current_predictions:
         previous_balls = db.scalars(
             select(Ball.payload).where(
                 Ball.match_id == match_id,
@@ -101,7 +108,7 @@ def settle_predictions(db, event):
         actual_runs += event["totalRuns"]
         actual_bucket = get_bucket(actual_runs)
 
-        for prediction in current:
+        for prediction in current_predictions:
             prediction.actual_runs = actual_runs
             prediction.points = calculate_points(prediction.bucket, actual_bucket)
             prediction.status = "scored"
