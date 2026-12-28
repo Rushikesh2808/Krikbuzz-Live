@@ -7,6 +7,7 @@ from .models import Ball, Match, InningsSummary
 from .statistics import build_scorecard
 from .ai_service import ai_service, AIUnavailable, AISafetyBlocked
 from .hub import hub
+from .config import settings
 
 logger = logging.getLogger(__name__)
 
@@ -144,6 +145,9 @@ def save_ai_summary(summary_id, highlights, provider):
         return serialize_summary(summary)
 
 async def process_summary():
+    if not hub.has_viewers("demo"):
+        return
+
     pending = await asyncio.to_thread(get_pending_summary)
 
     if pending is None:
@@ -161,7 +165,7 @@ async def process_summary():
         instruction,
         {"candidates": dict(enumerate(candidates))},
         SummarySelection,
-        providers=("gemini", "cloudflare", "groq", "openrouter"),
+        providers=("cloudflare",),
         validator=lambda result: validate_selection(result, candidates)
     )
 
@@ -182,16 +186,19 @@ async def process_summary():
         })
 
 async def summary_worker():
+    next_run = 0.0
     while True:
-        try:
-            await process_summary()
-        except (AIUnavailable, AISafetyBlocked):
-            logger.warning("AI innings summary temporarily unavailable")
-        except Exception:
-            logger.exception("Summary worker failed")
-
+        now = asyncio.get_running_loop().time()
+        if hub.has_viewers("demo") and now >= next_run:
+            next_run = now + max(10, settings.ai_summary_interval_seconds)
+            try:
+                await process_summary()
+            except (AIUnavailable, AISafetyBlocked):
+                logger.warning("AI innings summary temporarily unavailable")
+            except Exception:
+                logger.exception("Summary worker failed")
         await asyncio.sleep(10)
-        
+
 def backfill_recent_summaries():
     with SessionLocal.begin() as db:
         balls = db.scalars(
@@ -209,7 +216,7 @@ def backfill_recent_summaries():
         for event in completed[:4]:
             create_pending_summary(db, event)
             db.flush()
-            
+
 def get_summaries(match_id, cycle=None, limit=6):
     with SessionLocal() as db:
         if db.get(Match, match_id) is None:
@@ -227,7 +234,7 @@ def get_summaries(match_id, cycle=None, limit=6):
         ).all()
 
         return [serialize_summary(summary) for summary in summaries]
-    
+
 class SummarySelection(BaseModel):
     indices: list[int]
 

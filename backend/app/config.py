@@ -32,6 +32,9 @@ class Settings(BaseSettings):
     vapid_private_key: str = ""
     vapid_subject: str = ""
 
+    ai_commentary_interval_seconds: int = 60
+    ai_summary_interval_seconds: int = 120
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 settings = Settings()

@@ -36,7 +36,7 @@ async def moderate_chat(text):
             instruction,
             {"message": text},
             ModerationDecision,
-            providers=("groq", "cloudflare", "gemini", "openrouter")
+            providers=("groq", "openrouter", "gemini"),
         )
         return decision.allowed, provider
 

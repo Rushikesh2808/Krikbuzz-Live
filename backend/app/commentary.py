@@ -6,6 +6,7 @@ from .database import SessionLocal
 from .models import Ball
 from .ai_service import ai_service, AIUnavailable, AISafetyBlocked
 from .hub import hub
+from .config import settings
 
 logger = logging.getLogger(__name__)
 
@@ -152,6 +153,9 @@ def save_commentaries(items, provider):
     return updates
 
 async def process_commentary_batch():
+    if not hub.has_viewers("demo"):
+        return
+
     events = await asyncio.to_thread(pending_balls)
 
     if not events:
@@ -183,7 +187,7 @@ async def process_commentary_batch():
         instruction,
         payload,
         CommentaryBatch,
-        providers=("gemini", "cloudflare", "groq", "openrouter"),
+        providers=("cloudflare",),
         validator=lambda result: validate_commentaries(result, events)
     )
 
@@ -195,13 +199,15 @@ async def process_commentary_batch():
         hub.broadcast("demo", update)
 
 async def commentary_worker():
+    next_run = 0.0
     while True:
-        try:
-            await process_commentary_batch()
-        except (AIUnavailable, AISafetyBlocked):
-            logger.warning("AI commentary temporarily unavailable")
-        except Exception:
-            logger.exception("Commentary worker failed")
-
+        now = asyncio.get_running_loop().time()
+        if hub.has_viewers("demo") and now >= next_run:
+            next_run = now + max(5, settings.ai_commentary_interval_seconds)
+            try:
+                await process_commentary_batch()
+            except (AIUnavailable, AISafetyBlocked):
+                logger.warning("AI commentary temporarily unavailable")
+            except Exception:
+                logger.exception("Commentary worker failed")
         await asyncio.sleep(5)
-        

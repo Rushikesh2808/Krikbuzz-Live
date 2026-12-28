@@ -259,7 +259,7 @@ async def classify_question(question, card):
                 "players": PLAYERS
             },
             AskIntent,
-            providers=("groq", "gemini", "cloudflare", "openrouter")
+            providers=("groq", "openrouter", "gemini"),
         )
         explicit = explicit_intent(question)
         if explicit is not None and intent != explicit:

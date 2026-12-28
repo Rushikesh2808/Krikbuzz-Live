@@ -6,7 +6,7 @@ class Probe(BaseModel):
     ok: bool
 
 async def main():
-    for provider in ("cloudflare", "groq", "gemini"):
+    for provider in ("cloudflare", "groq", "gemini", "openrouter"):
         try:
             result, used = await ai_service.generate_json(
                 "Return a JSON object with ok set to true.",

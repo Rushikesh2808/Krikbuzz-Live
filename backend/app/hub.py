@@ -21,6 +21,9 @@ class ConnectionHub:
             if not room:
                 self.rooms.pop(match_id, None)
 
+    def has_viewers(self, match_id: str):
+        return bool(self.rooms.get(match_id))
+
     def broadcast(self, match_id: str, event: dict):
         for subscriber in list(self.rooms.get(match_id, set())):
             try:
